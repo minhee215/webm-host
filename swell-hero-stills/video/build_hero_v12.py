@@ -9,7 +9,7 @@ from coord_card import Track, card
 
 W, H, FPS = 1920, 1080, 24
 RES = int(os.environ.get("RES", "1080"))
-STOP_T = 3.2          # station: output seconds until the train stops
+STOP_T = 3.6          # station: output seconds until the train stops
 STA_HOLD = 0.8
 STA_SRC = 4.6
 os.makedirs("tmp", exist_ok=True); os.makedirs("out", exist_ok=True)
@@ -19,17 +19,17 @@ TR_TUNNEL = Track(24, 120.0, 310.0, 185526.0, 35.136700, 126.791000, 40, V, tunn
 TR_RAIL = Track(31, 40.0, 290.0, 187840.0, 35.152800, 126.804300, 38, V)
 TR_AERIAL = Track(47, 85.0, 305.0, 192310.0, 35.185300, 126.833600, 36, V)
 TR_STATION = Track(837, 18.0, 260.0, 217330.0, 35.133500, 126.792300, 12,
-                   lambda t: 2 * 26.0 * 0.62 * max(0.0, 1 - t / STOP_T))
+                   lambda t: 22.0 * max(0.0, 1 - t / STOP_T))
 TR_VIADUCT = Track(1102, 210.0, 300.0, 238450.0, 35.241000, 126.870200, 42, V)   # shared by the last 3 segments
 
 PTS_LOGO = "if(lt(T,2.7),T/1.8,1.5+(T-2.7))"
 PTS_STA = f"{STOP_T}*(1-sqrt(max(0,1-T/{STA_SRC})))"   # linear deceleration to a stop
 # (clip, src start, src length, grade, setpts, track, track time offset)
 SEG = [("clips/c1.mp4", 0.3, 2.4, 0.45, "T", None, 0),
-       ("clips/v12_tunnel.mp4", 0.3, 2.6, 0.55, "T", TR_TUNNEL, 0),
+       ("clips/v12_tunnel2.mp4", 0.0, 4.3, 1.0, "T/1.6", TR_TUNNEL, 0),
        ("clips/v9_a.mp4", 0.4, 3.8, 1.0, "T/2", TR_RAIL, 0),
-       ("clips/v9_b.mp4", 0.2, 4.8, 1.0, "T/3", TR_AERIAL, 0),
-       ("clips/v12_station.mp4", 0.0, STA_SRC, 0.8, PTS_STA, TR_STATION, 0),
+       ("clips/v12_aerial.mp4", 0.2, 4.8, 1.0, "T", TR_AERIAL, 0),
+       ("clips/v12_station4.mp4", 0.1, 4.9, 0.8, "T", TR_STATION, 0),
        ("clips/v9_c.mp4", 0.2, 4.8, 1.0, "T/3", TR_VIADUCT, 0),
        ("clips/v9_d.mp4", 0.0, 5.0, 1.0, "T/3", TR_VIADUCT, None),
        ("clips/v9_e.mp4", 0.0, 5.0, 1.0, PTS_LOGO, TR_VIADUCT, None)]

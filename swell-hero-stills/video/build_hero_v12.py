@@ -6,6 +6,7 @@ from PIL import Image
 import composite_v6 as v6
 from grade import grade
 from coord_card import Track, card
+import tcps_ground
 
 W, H, FPS = 1920, 1080, 24
 RES = int(os.environ.get("RES", "1080"))
@@ -26,7 +27,7 @@ PTS_LOGO = "if(lt(T,2.7),T/1.8,1.5+(T-2.7))"
 PTS_STA = f"{STOP_T}*(1-sqrt(max(0,1-T/{STA_SRC})))"   # linear deceleration to a stop
 # (clip, src start, src length, grade, setpts, track, track time offset)
 SEG = [("clips/c1.mp4", 0.3, 2.4, 0.45, "T", None, 0),
-       ("clips/v12_tunnel2.mp4", 0.0, 4.3, 1.0, "T/1.6", TR_TUNNEL, 0),
+       ("clips/v12_tunnel2.mp4", 1.6, 3.4, 1.0, "T/1.4", TR_TUNNEL, 0),
        ("clips/v9_a.mp4", 0.4, 3.8, 1.0, "T/2", TR_RAIL, 0),
        ("clips/v12_aerial.mp4", 0.2, 4.8, 1.0, "T", TR_AERIAL, 0),
        ("clips/v12_station4.mp4", 0.1, 4.9, 0.8, "T", TR_STATION, 0),
@@ -51,6 +52,8 @@ def dur(p):
                                                      "-of", "json", p]))["format"]["duration"])
 
 
+GROUND = {1: tcps_ground.Tunnel(SEG[1][0], SEG[1][1], SEG[1][2], SEG[1][4]),
+          4: tcps_ground.Station(SEG[4][0], SEG[4][1], SEG[4][2], SEG[4][4])}
 parts, carry = [], 0.0
 for i, (src, ss, ln, k, pts, tr, toff) in enumerate(SEG):
     o = f"tmp/v12_p{i}.mp4"
@@ -70,6 +73,10 @@ for i, (src, ss, ln, k, pts, tr, toff) in enumerate(SEG):
         last = b
         t = f / FPS
         img = Image.fromarray(grade(np.frombuffer(b, np.uint8).reshape(H, W, 3), k))
+        if i == 1:
+            img = GROUND[1].draw(img, f, t, TR_TUNNEL.values(0)[0] + 1)
+        elif i == 4:
+            img = GROUND[4].draw(img, f, t, TR_STATION.values(t)[1])
         if tr is not None:
             if i == 1:
                 rev = v6.win(t, 0.15, 0.45)

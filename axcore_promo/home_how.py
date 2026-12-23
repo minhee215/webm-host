@@ -3,7 +3,8 @@ no letterbox, no subtitles, no sound. Same length and the same motion as the fil
 (how1-how4.mp4, 23.976 fps, matched frame by frame against the segment renders); the scene inside the old 21:9
 band is laid out again for the taller frame: page elements moved apart vertically, the cameras re-aimed, panels
 stacked, the live plates seen full height.
-  how1   upload page: (5 frames close on the stepper) trans_axp 30-47, seg_axpoint 89-147
+  how1   upload page: one pull-back from very close on the stepper's dot onto the page (open_page; the edit's
+         close shot and cut taken out), then seg_axpoint 89-147
   how2   seg_axpoint 147-272: the work-flow graph, '진단 결과 보기', the blue AX diagnosis (the edit stays on it)
   how3   seg_wsapp 124-175, then (the edit skips 6 frames) 182-291 at x0.80: the AXCORE node and the
          '사내 시스템' / '외부 SaaS' panels
@@ -610,8 +611,32 @@ def film_axp(f):            # seg_axpoint frame -> film time
     return (A.F_TL + f) / 24.0
 
 
+OPEN_N, OPEN_Z0 = 23.0, 6.5          # how1's opening: frames, zoom on the stepper's dot at its first frame
+OPEN_MID = (960.0, 520.0)
+
+
+def open_page(c, r):
+    """how1's opening as one move (the edit had a close shot of the stepper, then a cut into the pull-back): the
+    camera starts very close on the '파일 업로드' dot and pulls back without a break onto the upload page, landing
+    on seg_axpoint frame 88 exactly with no speed left (log-zoom eased out, the dot gliding to its place)."""
+    u = clamp(r / OPEN_N)
+    e = math.sin(u * math.pi / 2) * 0.35 + e_io_sine(u) * 0.65     # moving from the first frame, settling at the end
+    tp = film_axp(88.0 - (OPEN_N - r))
+    dsx, dsy, _ = T.dot_screen(tp)
+    z = math.exp(math.log(OPEN_Z0) * (1 - e))
+    ax, ay = lerp(OPEN_MID[0], dsx, e), lerp(OPEN_MID[1], dsy, e)
+    c.save()
+    c.translate(ax, ay)
+    c.scale(z, z)
+    c.translate(-dsx, -dsy)
+    A.docs(c, tp)
+    c.restore()
+
+
 def how1(r):
     """r: the cut's frame (fractional). (kind, value)"""
+    if r < OPEN_N:
+        return "open", r
     if r < 4.5:
         return "close", 2.31 * float(np.interp(r, [0, 1, 2, 3, 4], [135, 125, 118, 110, 104])) / 48.0
     if r < 23.0:
@@ -648,7 +673,9 @@ CUTS = {"how1": (83, how1), "how2": (126, how2), "how3": (190, how3), "how4": (9
 
 
 def draw(c, kind, v):
-    if kind == "close":
+    if kind == "open":
+        open_page(c, v)
+    elif kind == "close":
         stepper_close(c, v)
     elif kind == "trans":
         T.render(c, v)
@@ -698,7 +725,7 @@ if __name__ == "__main__":
     for j in range(F0, F1):
         r = min(j * FPS_IN / FPS_OUT, n_in - 1)
         kind, v = clock(r)
-        gi = A.F_TL + 89 + j if kind in ("close", "trans", "page") else v * 24
+        gi = A.F_TL + 89 + j if kind in ("open", "close", "trans", "page") else v * 24
         enc.stdin.write(render_frame(surf, finish, sc, kind, v, gi)[..., :3].tobytes())
     enc.stdin.close()
     enc.wait()
